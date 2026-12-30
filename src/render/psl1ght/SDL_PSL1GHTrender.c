@@ -625,6 +625,34 @@ PSL1GHT_RenderCopy(SDL_Renderer * renderer, SDL_Texture * texture,
         final_rect.y += renderer->viewport.y;
     }
 
+    /* Window smaller than the screen and the copy covers it all (the window framebuffer of the software renderer):
+       stretch it to the screen, keeping the aspect ratio. The RSX does the scaling. */
+    if (renderer->window && renderer->window->w > 0 && renderer->window->h > 0
+        && renderer->window->w <= dst->w && renderer->window->h <= dst->h
+        && (renderer->window->w < dst->w || renderer->window->h < dst->h)
+        && dstrect->x == 0 && dstrect->y == 0
+        && dstrect->w == renderer->window->w && dstrect->h == renderer->window->h) {
+        static int last_w = 0, last_h = 0, borders = 0;
+        int w = dst->w, h = renderer->window->h * dst->w / renderer->window->w;
+        if (h > dst->h) {
+            h = dst->h;
+            w = renderer->window->w * dst->h / renderer->window->h;
+        }
+        final_rect.x = (dst->w - w) / 2;
+        final_rect.y = (dst->h - h) / 2;
+        final_rect.w = w;
+        final_rect.h = h;
+        if (last_w != w || last_h != h) {
+            last_w = w;
+            last_h = h;
+            borders = 2;    /* clear both screen buffers */
+        }
+        if (borders > 0) {
+            borders--;
+            SDL_memset(dst->pixels, 0, dst->h * dst->pitch);
+        }
+    }
+
     rsxAddressToOffset(dst->pixels, &dst_offset);
     rsxAddressToOffset(src->pixels, &src_offset);
 

@@ -110,7 +110,8 @@ static void checkKeyboardConnected(_THIS)
 
         // Set raw keyboard code types to get scan codes
         ioKbSetCodeType(0, KB_CODETYPE_RAW);
-        ioKbSetReadMode(0, KB_RMODE_INPUTCHAR);
+        /* modo paquete: cada lectura trae todas las teclas apretadas (en INPUTCHAR, al pulsar otra la primera se daba por soltada) */
+        ioKbSetReadMode(0, KB_RMODE_PACKET);
 
         updateKeymap(_this);
     }
@@ -160,7 +161,7 @@ static void updateKeys(_THIS, const KbData *Keys)
     }
 
     for (x = 0; x < Keys->nb_keycode; x++) {
-        if (Keys->keycode[0] != 0)
+        if (Keys->keycode[x] != 0 && Keys->keycode[x] < SDL_NUM_SCANCODES)
             newkeystate[Keys->keycode[x]] = SDL_PRESSED;
     }
 
