@@ -29,6 +29,18 @@
 
 #include <assert.h>
 
+/* On a console a mode change goes through other states (seen: 2) before 0 = ready, also right after the program starts.
+   Waits up to 5 seconds. */
+static void
+PSL1GHT_WaitVideo(videoState * state)
+{
+    int i;
+    for (i = 0; i < 500; ++i) {
+        if (videoGetState(0, 0, state) == 0 && state->state == 0) return;
+        SDL_Delay(10);
+    }
+}
+
 void
 PSL1GHT_InitModes(_THIS)
 {
@@ -42,8 +54,7 @@ PSL1GHT_InitModes(_THIS)
         return;
     }
 
-    assert(videoGetState(0, 0, &state) == 0); // Get the state of the display
-    assert(state.state == 0); // Make sure display is enabled
+    PSL1GHT_WaitVideo(&state); // Get the state of the display, once it is enabled
 
     // Get the current resolution
 	videoResolution res;
@@ -64,10 +75,8 @@ PSL1GHT_InitModes(_THIS)
     assert(videoConfigure(0, &modedata->vconfig, NULL, 1) == 0);
 
 	// Wait until RSX is ready
-	do{
-		SDL_Delay(10);
-		assert( videoGetState(0, 0, &state) == 0);
-	}while ( state.state == 3);
+	SDL_Delay(10);
+	PSL1GHT_WaitVideo(&state);
 
     /* Set display's videomode and add it */
     SDL_AddBasicVideoDisplay(&mode);
@@ -154,10 +163,8 @@ PSL1GHT_SetDisplayMode(_THIS, SDL_VideoDisplay * display, SDL_DisplayMode * mode
     }
 
 	// Wait until RSX is ready
-	do{
-		SDL_Delay(10);
-		assert( videoGetState(0, 0, &state) == 0);
-	}while ( state.state == 3);
+	SDL_Delay(10);
+	PSL1GHT_WaitVideo(&state);
 
     deprintf(1, "-PSL1GHT_SetDisplayMode()\n");
     return 0;
