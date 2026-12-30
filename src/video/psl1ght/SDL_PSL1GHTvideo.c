@@ -34,6 +34,7 @@
 #include "../SDL_pixels_c.h"
 #include "../../events/SDL_events_c.h"
 
+#include "SDL_hints.h"
 #include "SDL_PSL1GHTvideo.h"
 #include "SDL_PSL1GHTevents_c.h"
 #include "SDL_PSL1GHTmodes_c.h"
@@ -84,10 +85,15 @@ PSL1GHT_VideoInit(_THIS)
 
     PSL1GHT_InitSysEvent(_this);
 
-    initializeGPU(devdata);
+    /* With OpenGL (RSXGL) the program owns the RSX: SDL only keeps the window and the events */
+    if (!SDL_GetHintBoolean("PS3_VIDEO_OPENGL", SDL_FALSE)) {
+        initializeGPU(devdata);
+    }
     PSL1GHT_InitModes(_this);
 
-    gcmSetFlipMode(GCM_FLIP_VSYNC); // Wait for VSYNC to flip
+    if (!SDL_GetHintBoolean("PS3_VIDEO_OPENGL", SDL_FALSE)) {
+        gcmSetFlipMode(GCM_FLIP_VSYNC); // Wait for VSYNC to flip
+    }
 
     /* We're done! */
     return 0;
